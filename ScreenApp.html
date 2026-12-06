@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusConnect — Interactive Prototype</title>
+  <style>
+    :root {
+      --primary: #1e56b3;
+      --primary-dark: #163f85;
+      --bg-canvas: #18181b;
+      --bg-app: #f4f6fa;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #15803d;
+      --warning: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 40px;
+      gap: 16px;
+    }
+
+    /* Demo State Controller (Outside Mobile Frame) */
+    .demo-toolbar {
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      padding: 10px 14px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      max-width: 780px;
+    }
+
+    .demo-toolbar span {
+      color: #a1a1aa;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .demo-btn {
+      background: #3f3f46;
+      color: #f4f4f5;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .demo-btn:hover { background: #52525b; }
+    .demo-btn.active { background: var(--primary); color: #fff; }
+    .demo-btn.reset { background: #7f1d1d; color: #fecaca; }
+
+    /* Mobile Device Frame: 375x812 */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background-color: var(--bg-app);
+      border-radius: 32px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+      border: 6px solid #27272a;
+    }
+
+    /* Offline Banner */
+    .offline-banner {
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .offline-banner.visible { display: flex; }
+
+    /* Top App Bar */
+    .topbar {
+      height: 58px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-app);
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .icon-btn:hover { background: #e2e8f0; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Scrollable Area */
+    .screen-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .screen { display: none; flex-direction: column; gap: 14px; flex: 1; }
+    .screen.active { display: flex; }
+
+    h1 { font-size: 20px; font-weight: 700; color: var(--text-main); }
+    h2 { font-size: 14px; font-weight: 700; color: #334155; margin-top: 2px; }
+    p { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+    /* Cards & Interactive Items */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 14px 15px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+      transition: 0.15s;
+    }
+
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Badges */
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-gray { background: #e2e8f0; color: #475569; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 18px;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 6px;
+    }
+    .tab {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding-bottom: 6px;
+      margin-bottom: -7px;
+      background: none;
+      border: none;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+    }
+
+    /* Dashboard Summary Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #1e56b3, #2563eb);
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Side Navigation Drawer */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      width: 265px;
+      height: 100%;
+      background: #ffffff;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .drawer-brand {
+      background: #1e3a5f;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: #475569;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-item.active { background: var(--primary); }
+    .nav-item.dark { background: #1e293b; }
+    .nav-item.disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border: 1px dashed #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    /* Upload Grid (Screen 9) */
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .upload-tile {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .upload-tile:hover { border-color: var(--primary); background: #eff6ff; }
+    .upload-tile span.emoji { font-size: 24px; }
+
+    /* Select Dropdown */
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Center State Screens */
+    .state-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+    }
+    .icon-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    /* Skeleton Shimmer */
+    .skel {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: pulse 1.2s infinite;
+      border-radius: 6px;
+    }
+    @keyframes pulse {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Modal Dialog */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Feedback Toast */
+    .toast {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      background: #0f172a;
+      color: #fff;
+      padding: 13px 15px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 60;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- Grader / Evaluator State Control Bar -->
+  <div class="demo-toolbar">
+    <span>Section 5 States:</span>
+    <button class="demo-btn active" onclick="setGlobalState('normal', this)">Normal</button>
+    <button class="demo-btn" onclick="setGlobalState('first-use', this)">First Use</button>
+    <button class="demo-btn" onclick="setGlobalState('loading', this)">Loading</button>
+    <button class="demo-btn" onclick="setGlobalState('empty', this)">Empty State</button>
+    <button class="demo-btn" onclick="setGlobalState('offline', this)">No Internet</button>
+    <button class="demo-btn" onclick="setGlobalState('server-error', this)">Server Error</button>
+    <button class="demo-btn" onclick="setGlobalState('session-expired', this)">Session Expired</button>
+    <button class="demo-btn" onclick="setGlobalState('permission-denied', this)">Permission Denied</button>
+    <button class="demo-btn reset" onclick="resetDemoData()">Reset Data</button>
+  </div>
+
+  <!-- Mobile App Viewport -->
+  <div class="phone-frame">
+
+    <!-- App-Wide Offline Banner -->
+    <div id="offlineBanner" class="offline-banner">
+      <span>⚠ No Internet Connection • Offline Cache</span>
+      <span style="text-decoration:underline; cursor:pointer;" onclick="setGlobalState('normal')">Retry</span>
+    </div>
+
+    <!-- Top App Bar -->
+    <div class="topbar" id="appTopbar">
+      <button id="navLeftBtn" class="icon-btn" onclick="handleTopLeftAction()" title="Menu / Back">☰</button>
+      <span id="topbarCenterBadge" class="badge badge-blue" style="display:none;">SYNCING...</span>
+      <div class="avatar" title="Alex Rivera">AR</div>
+    </div>
+
+    <!-- Side Navigation Drawer (Task 1 & Task 3 Hub) -->
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer(event)">
+      <div class="drawer" onclick="event.stopPropagation()">
+        <div class="drawer-brand">
+          <span>CampusConnect</span>
+          <span style="cursor:pointer; font-size:16px;" onclick="toggleDrawer(false)">✕</span>
+        </div>
+        <button class="nav-item" id="nav-home" onclick="drawerNavigate('home')">Home</button>
+        <button class="nav-item" id="nav-timetable" onclick="drawerNavigate('timetable')">Time Table</button>
+        <button class="nav-item" id="nav-assignments" onclick="drawerNavigate('assignments')">Assignments</button>
+        <button class="nav-item" id="nav-courses" onclick="drawerNavigate('courses')">Courses</button>
+        <div style="height:1px; background:#e2e8f0; margin:6px 0;"></div>
+        <span style="font-size:11px; font-weight:700; color:#64748b; padding-left:4px;">MORE</span>
+        <button class="nav-item dark" onclick="drawerNavigate('announcements')">Announcements</button>
+        <button class="nav-item disabled" onclick="showToast('Fee Portal is disabled until Jan 10 registration.')">
+          <span>Fee Voucher</span>
+          <span class="badge badge-gray">LOCKED</span>
+        </button>
+        <button class="nav-item dark" onclick="showToast('Signed in as Alex Rivera (CS-2026)')">Profile &amp; Settings</button>
+      </div>
+    </div>
+
+    <!-- Main Screen Container -->
+    <div class="screen-container" id="mainContainer">
+
+      <!-- ======================================================= -->
+      <!-- APP-WIDE STATE: FIRST USE (ONBOARDING)                  -->
+      <!-- ======================================================= -->
+      <section id="screen-first-use" class="screen">
+        <div class="state-box">
+          <div class="icon-circle" style="background:#dbeafe; color:#1e56b3; width:88px; height:88px; font-size:38px;">🎓</div>
+          <span class="badge badge-blue">WELCOME TO CAMPUSCONNECT</span>
+          <h1>Your Semester in One Place</h1>
+          <p>Check your daily class timetable, track assignment deadlines, and access course materials offline or online.</p>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="setGlobalState('normal')">Enter Student Portal</button>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- SCREEN 3: HOME DASHBOARD (ENTRY POINT FOR ALL 3 TASKS)  -->
+      <!-- ======================================================= -->
+      <section id="screen-home" class="screen active">
+        <h1>Home</h1>
+
+        <div class="row-between">
+          <h2>Pending Assignments</h2>
+          <span style="font-size:12px; color:var(--primary); font-weight:600; cursor:pointer;" onclick="navigateTo('assignments')">See All</span>
+        </div>
+        <div id="homeAssignmentsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <div class="row-between">
+          <h2>Upcoming Classes</h2>
+          <span style="font-size:12px; color:var(--primary); font-weight:600; cursor:pointer;" onclick="navigateTo('timetable')">Full Timetable</span>
+        </div>
+        <div id="homeClassesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <h2>Recent Announcements</h2>
+        <div class="card clickable" onclick="navigateTo('announcements')">
+          <div class="row-between">
+            <strong style="font-size:13px;">Midterm Exam Schedule Posted</strong>
+            <span class="badge badge-blue">New</span>
+          </div>
+          <p style="font-size:12px; margin-top:4px;">Academic Office • 2h ago</p>
+        </div>
+
+        <h2>Dashboard</h2>
+        <div class="hero-banner clickable" onclick="navigateTo('courses')">
+          <div>
+            <div style="font-size:11px; opacity:0.85;">Overall Attendance</div>
+            <div style="font-size:24px; font-weight:800;">92%</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; opacity:0.85;">Active Courses</div>
+            <div style="font-size:18px; font-weight:700;">5 Enrolled →</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 1: TODAY'S TIMETABLE & WEEKLY VIEW (SCREENS 4 & 5) -->
+      <!-- ======================================================= -->
+      <section id="screen-timetable" class="screen">
+        <div class="row-between">
+          <h1>Today's Timetable</h1>
+          <button class="badge badge-blue" style="border:none; cursor:pointer; padding:6px 10px;" onclick="toggleTimetableMode()">
+            <span id="timetableModeLabel">Switch to Weekly</span>
+          </button>
+        </div>
+        <p id="timetableDateLabel">Monday, Dec 7 • Fall Semester</p>
+        <div id="timetableContent" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 2A: ASSIGNMENTS LIST (SCREEN 7)                    -->
+      <!-- ======================================================= -->
+      <section id="screen-assignments" class="screen">
+        <h1>Assignments</h1>
+        <div class="tabs">
+          <button id="tab-pending" class="tab active" onclick="switchAssignmentTab('pending')">Pending</button>
+          <button id="tab-completed" class="tab" onclick="switchAssignmentTab('completed')">Completed</button>
+        </div>
+        <div id="assignmentsListContainer" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 2B: ASSIGNMENT DETAILS (SCREEN 8)                  -->
+      <!-- ======================================================= -->
+      <section id="screen-assignment-detail" class="screen">
+        <h1 id="detailTitle">Assignment Title</h1>
+        <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="row-between">
+            <span style="font-size:12px; color:var(--text-muted);">Course Name</span>
+            <strong id="detailCourse" style="font-size:13px;">Database Systems (CS-302)</strong>
+          </div>
+          <div class="row-between">
+            <span style="font-size:12px; color:var(--text-muted);">Assignment Number</span>
+            <strong id="detailNumber" style="font-size:13px;">Assignment 01</strong>
+          </div>
+          <div class="row-between">
+            <span style="font-size:12px; color:var(--text-muted);">Weightage</span>
+            <strong id="detailWeight" style="font-size:13px;">10% of Final Grade</strong>
+          </div>
+          <div class="row-between">
+            <span style="font-size:12px; color:var(--text-muted);">Total Grades</span>
+            <strong id="detailMarks" style="font-size:13px;">50 Marks</strong>
+          </div>
+        </div>
+
+        <h2>Instructions</h2>
+        <div class="card" style="flex:1;">
+          <p id="detailInstructions" style="color:var(--text-main); font-size:13px;"></p>
+        </div>
+
+        <div id="detailActionButtons" style="display:flex; gap:10px;">
+          <button class="btn btn-dark" onclick="openConfirmModal('mark-done')">Mark Done</button>
+          <button class="btn btn-primary" onclick="navigateTo('upload')">Upload</button>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 2C: UPLOAD SUBMISSION PICKER (SCREEN 9)            -->
+      <!-- ======================================================= -->
+      <section id="screen-upload" class="screen">
+        <h1 id="uploadScreenTitle">Upload Submission</h1>
+        <p id="uploadScreenSubtitle">Database Systems (CS-302)</p>
+
+        <div class="upload-grid">
+          <div class="upload-tile" onclick="selectUploadFile('Scanned_Assignment_01.pdf')">
+            <span class="emoji">📷</span>
+            <span>Scanner</span>
+          </div>
+          <div class="upload-tile" onclick="selectUploadFile('Drive_ERD_Final.pdf')">
+            <span class="emoji">☁️</span>
+            <span>Select From Drive</span>
+          </div>
+          <div class="upload-tile" onclick="selectUploadFile('Diagram_Snapshot.png')">
+            <span class="emoji">🖼️</span>
+            <span>Gallery</span>
+          </div>
+          <div class="upload-tile" onclick="selectUploadFile('Submission_Report.pdf')">
+            <span class="emoji">📄</span>
+            <span>Document</span>
+          </div>
+        </div>
+
+        <div id="selectedFileCard" class="card" style="display:none; background:#eff6ff; border-color:#93c5fd;">
+          <div class="row-between">
+            <div>
+              <div style="font-size:11px; color:var(--primary); font-weight:700;">READY TO SUBMIT</div>
+              <strong id="selectedFileName" style="font-size:13px;">file.pdf</strong>
+            </div>
+            <span class="badge badge-blue">2.4 MB</span>
+          </div>
+        </div>
+
+        <button id="submitUploadBtn" class="btn btn-disabled" style="margin-top:auto;" onclick="triggerUploadSubmit()">
+          Select a File Above to Submit
+        </button>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 3A: COURSES LIST (SCREEN 11)                       -->
+      <!-- ======================================================= -->
+      <section id="screen-courses" class="screen">
+        <h1>Courses List</h1>
+        <div class="tabs">
+          <button id="tab-my-courses" class="tab active" onclick="switchCoursesTab('enrolled')">My Courses</button>
+          <button id="tab-avail-courses" class="tab" onclick="switchCoursesTab('available')">Available Courses</button>
+        </div>
+        <div id="coursesListContainer" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- TASK 3B: COURSE DETAILS (SCREEN 12)                     -->
+      <!-- ======================================================= -->
+      <section id="screen-course-detail" class="screen">
+        <h1>Course Details</h1>
+
+        <select id="courseDropdown" onchange="handleCourseDropdownChange(this.value)"></select>
+
+        <div class="card" style="display:flex; flex-direction:column; gap:6px;">
+          <h2 style="margin:0; color:var(--text-main);">Course Overview</h2>
+          <p id="courseInstructor" style="font-size:12px;">Instructor: Dr. Sarah Jenkins • 3 Credit Hours</p>
+          <div class="row-between" style="margin-top:6px; padding-top:8px; border-top:1px solid var(--border);">
+            <span style="font-size:12px; font-weight:600;">Attendance</span>
+            <span id="courseAttendance" class="badge badge-green">94% (28/30 Classes)</span>
+          </div>
+        </div>
+
+        <h2>Lecture Materials</h2>
+        <div id="courseMaterialsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- ANNOUNCEMENTS SCREEN (SCREEN 16)                        -->
+      <!-- ======================================================= -->
+      <section id="screen-announcements" class="screen">
+        <h1>Announcements</h1>
+        <div class="card">
+          <div class="row-between">
+            <strong style="font-size:14px;">Fall Final Exam Datesheet</strong>
+            <span class="badge badge-blue">Exams</span>
+          </div>
+          <p style="margin-top:4px;">Controller of Exams • Finals begin Dec 15 in Main Hall A.</p>
+        </div>
+        <div class="card">
+          <div class="row-between">
+            <strong style="font-size:14px;">Annual Tech Hackathon 2026</strong>
+            <span class="badge badge-green">Event</span>
+          </div>
+          <p style="margin-top:4px;">CS Society • Register teams of 3 before Friday.</p>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- LOADING SKELETON OVERLAY SCREEN                         -->
+      <!-- ======================================================= -->
+      <section id="screen-loading" class="screen">
+        <div class="skel" style="width:45%; height:24px;"></div>
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="skel" style="width:70%; height:14px;"></div>
+          <div class="skel" style="width:45%; height:12px;"></div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="skel" style="width:65%; height:14px;"></div>
+          <div class="skel" style="width:50%; height:12px;"></div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="skel" style="width:75%; height:14px;"></div>
+          <div class="skel" style="width:40%; height:12px;"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- APP-WIDE STATE: SERVER ERROR (503)                      -->
+      <!-- ======================================================= -->
+      <section id="screen-server-error" class="screen">
+        <div class="state-box">
+          <div class="icon-circle" style="background:#fee2e2; color:#dc2626;">503</div>
+          <span class="badge badge-red">SERVER ERROR</span>
+          <h1>Academic Server Unavailable</h1>
+          <p>We could not sync live records from the university server. Please try again in a moment.</p>
+          <button class="btn btn-primary" onclick="setGlobalState('normal')">Retry Connection</button>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- APP-WIDE STATE: PERMISSION DENIED (403)                 -->
+      <!-- ======================================================= -->
+      <section id="screen-permission-denied" class="screen">
+        <div class="state-box">
+          <div class="icon-circle" style="background:#fef3c7; color:#b45309;">🔒</div>
+          <span class="badge badge-amber">PERMISSION DENIED • 403</span>
+          <h1>Restricted Academic Resource</h1>
+          <p>You are not enrolled in this graduate seminar or lack faculty access permissions.</p>
+          <button class="btn btn-primary" onclick="setGlobalState('normal')">Back to My Courses</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Confirmation Dialog Modal (Important Actions) -->
+    <div id="confirmModal" class="modal-overlay">
+      <div class="modal-card">
+        <div style="width:42px; height:42px; border-radius:12px; background:#dbeafe; color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px;">?</div>
+        <h2 id="modalTitle" style="font-size:17px; color:var(--text-main); margin:0;">Confirm Action</h2>
+        <p id="modalBody">Are you sure you want to proceed?</p>
+        <div style="display:flex; gap:10px; margin-top:4px;">
+          <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+          <button class="btn btn-primary" id="modalConfirmBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- App-Wide Session Expired Modal -->
+    <div id="sessionModal" class="modal-overlay">
+      <div class="modal-card" style="text-align:center; align-items:center;">
+        <div class="icon-circle" style="background:#fee2e2; color:#dc2626; width:54px; height:54px;">⏱</div>
+        <span class="badge badge-red">SESSION EXPIRED</span>
+        <h2 style="font-size:18px; color:var(--text-main); margin:0;">Your Session Timed Out</h2>
+        <p>For your security, you were signed out after 30 minutes of inactivity.</p>
+        <button class="btn btn-primary" onclick="setGlobalState('normal'); showToast('Signed back in as Alex Rivera')">Sign In Again</button>
+      </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="toast">
+      <span id="toastMsg">Action completed</span>
+      <span style="color:#60a5fa; cursor:pointer;" onclick="hideToast()">OK</span>
+    </div>
+
+  </div>
+
+  <script>
+    /* ============================================================
+       1. LOCAL / MOCK JSON DATA (PERSISTED IN LOCALSTORAGE)
+       ============================================================ */
+    const DEFAULT_DATA = {
+      timetableMode: 'daily',
+      classes: [
+        { id: 1, code: 'CS-302', name: 'Data Structures', day: 'Mon', time: '09:00 AM - 10:30 AM', room: 'Lab 3', status: 'Attended' },
+        { id: 2, code: 'CS-305', name: 'Operating Systems', day: 'Mon', time: '11:00 AM - 12:30 PM', room: 'Room 104', status: 'Upcoming' },
+        { id: 3, code: 'SE-310', name: 'Software Engineering', day: 'Tue', time: '01:30 PM - 03:00 PM', room: 'Room 201', status: 'Scheduled' },
+        { id: 4, code: 'CS-320', name: 'Computer Networks', day: 'Wed', time: '10:00 AM - 11:30 AM', room: 'Lab 1', status: 'Scheduled' },
+        { id: 5, code: 'MT-210', name: 'Discrete Mathematics', day: 'Thu', time: '02:00 PM - 03:30 PM', room: 'Room 305', status: 'Scheduled' }
+      ],
+      assignments: [
+        {
+          id: 'a1',
+          title: 'ER Diagram & Normalization',
+          course: 'Database Systems (CS-302)',
+          number: 'Assignment 01',
+          weightage: '10% of Final Grade',
+          marks: '50 Marks',
+          due: 'Due Today',
+          badgeClass: 'badge-red',
+          status: 'pending',
+          submittedFile: null,
+          instructions: 'Design a normalized relational schema up to 3NF for a university library system. Include primary keys, foreign keys, and cardinality constraints in a single PDF document.'
+        },
+        {
+          id: 'a2',
+          title: 'Linear Algebra Problem Set 4',
+          course: 'Applied Mathematics (MT-210)',
+          number: 'Assignment 04',
+          weightage: '5% of Final Grade',
+          marks: '30 Marks',
+          due: 'Due Tomorrow',
+          badgeClass: 'badge-amber',
+          status: 'pending',
+          submittedFile: null,
+          instructions: 'Solve questions 1 through 12 on Eigenvalues and Eigenvectors. Show all intermediate matrix row-reduction steps clearly.'
+        },
+        {
+          id: 'a3',
+          title: 'Process Scheduling Simulator',
+          course: 'Operating Systems (CS-305)',
+          number: 'Assignment 02',
+          weightage: '15% of Final Grade',
+          marks: '100 Marks',
+          due: 'Due Dec 12',
+          badgeClass: 'badge-blue',
+          status: 'pending',
+          submittedFile: null,
+          instructions: 'Implement Round-Robin and Shortest Job First (SJF) CPU scheduling algorithms in C or Python and compare average waiting times.'
+        },
+        {
+          id: 'a4',
+          title: 'REST API Architecture Report',
+          course: 'Software Engineering (SE-310)',
+          number: 'Assignment 01',
+          weightage: '10% of Final Grade',
+          marks: '40 Marks',
+          due: 'Submitted Dec 2',
+          badgeClass: 'badge-green',
+          status: 'completed',
+          submittedFile: 'REST_API_Report_Alex.pdf',
+          instructions: 'Document RESTful endpoints, status codes, and JSON payloads for a campus event management microservice.'
+        }
+      ],
+      courses: [
+        {
+          id: 'c1',
+          code: 'CS-302',
+          name: 'Database Systems',
+          instructor: 'Dr. Sarah Jenkins • 3 Credit Hours',
+          attendance: '94% (28/30 Classes)',
+          type: 'enrolled',
+          materials: [
+            { title: 'Week 1: Relational Model & Keys', meta: 'Lecture Slides • PDF' },
+            { title: 'Week 2: SQL Joins & Subqueries', meta: 'Lab Guide • PDF' },
+            { title: 'Week 3: Normalization (1NF to BCNF)', meta: 'Lecture Notes • PDF' }
+          ]
+        },
+        {
+          id: 'c2',
+          code: 'CS-305',
+          name: 'Operating Systems',
+          instructor: 'Prof. Mark Vance • 3 Credit Hours',
+          attendance: '90% (27/30 Classes)',
+          type: 'enrolled',
+          materials: [
+            { title: 'Week 1: Process Management & Threads', meta: 'Lecture Slides • PDF' },
+            { title: 'Week 2: CPU Scheduling Algorithms', meta: 'Code Examples • ZIP' }
+          ]
+        },
+        {
+          id: 'c3',
+          code: 'SE-310',
+          name: 'Software Engineering',
+          instructor: 'Dr. Elena Rostova • 3 Credit Hours',
+          attendance: '96% (29/30 Classes)',
+          type: 'enrolled',
+          materials: [
+            { title: 'Week 1: Agile & Scrum Workflows', meta: 'Lecture Slides • PDF' },
+            { title: 'Week 2: UML Use Case & Sequence Diagrams', meta: 'Template • PDF' }
+          ]
+        },
+        {
+          id: 'c4',
+          code: 'CS-320',
+          name: 'Computer Networks',
+          instructor: 'Prof. David Chen • 3 Credit Hours',
+          attendance: '88% (26/30 Classes)',
+          type: 'enrolled',
+          materials: [
+            { title: 'Week 1: OSI & TCP/IP Reference Models', meta: 'Lecture Slides • PDF' }
+          ]
+        },
+        {
+          id: 'c5',
+          code: 'AI-401',
+          name: 'Introduction to Machine Learning',
+          instructor: 'Dr. Ayesha Tariq • 3 Credit Hours',
+          attendance: 'Elective Course',
+          type: 'available',
+          materials: [
+            { title: 'Course Syllabus & Prerequisites', meta: 'Overview • PDF' }
+          ]
+        }
+      ]
+    };
+
+    let appData = JSON.parse(localStorage.getItem('campusConnectData')) || structuredClone(DEFAULT_DATA);
+    function saveData() {
+      localStorage.setItem('campusConnectData', JSON.stringify(appData));
+    }
+
+    /* ============================================================
+       2. NAVIGATION STACK & REAL BACK BEHAVIOR
+       ============================================================ */
+    let navStack = ['home'];
+    let currentGlobalState = 'normal';
+    let selectedAssignmentId = 'a1';
+    let selectedCourseId = 'c1';
+    let assignmentTab = 'pending';
+    let coursesTab = 'enrolled';
+    let pendingUploadFile = null;
+
+    const TOP_LEVEL_SCREENS = ['home', 'timetable', 'assignments', 'courses', 'announcements'];
+
+    function navigateTo(screenId, pushHistory = true) {
+      if (currentGlobalState !== 'normal' && currentGlobalState !== 'offline' && currentGlobalState !== 'empty') {
+        setGlobalState('normal');
+      }
+
+      if (pushHistory && navStack[navStack.length - 1] !== screenId) {
+        navStack.push(screenId);
+        history.pushState({ screenId }, '', '#' + screenId);
+      }
+
+      renderActiveScreen(screenId);
+    }
+
+    function goBack() {
+      if (navStack.length > 1) {
+        navStack.pop();
+        const prevScreen = navStack[navStack.length - 1];
+        renderActiveScreen(prevScreen);
+      } else {
+        navigateTo('home');
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (navStack.length > 1) {
+        navStack.pop();
+        renderActiveScreen(navStack[navStack.length - 1]);
+      }
+    });
+
+    function handleTopLeftAction() {
+      const current = navStack[navStack.length - 1];
+      if (TOP_LEVEL_SCREENS.includes(current)) {
+        toggleDrawer(true);
+      } else {
+        goBack();
+      }
+    }
+
+    function renderActiveScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + screenId);
+      if (target) target.classList.add('active');
+
+      // Update Top-Left Button (Hamburger on root screens, Back arrow on sub-screens)
+      const leftBtn = document.getElementById('navLeftBtn');
+      leftBtn.textContent = TOP_LEVEL_SCREENS.includes(screenId) ? '☰' : '←';
+
+      // Highlight active drawer item
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+      const activeNav = document.getElementById('nav-' + screenId);
+      if (activeNav) activeNav.classList.add('active');
+
+      // Render dynamic data for the active screen
+      if (screenId === 'home') renderHome();
+      if (screenId === 'timetable') renderTimetable();
+      if (screenId === 'assignments') renderAssignments();
+      if (screenId === 'assignment-detail') renderAssignmentDetail();
+      if (screenId === 'upload') renderUploadScreen();
+      if (screenId === 'courses') renderCourses();
+      if (screenId === 'course-detail') renderCourseDetail();
+    }
+
+    /* ============================================================
+       3. SIDE DRAWER CONTROLS
+       ============================================================ */
+    function toggleDrawer(open) {
+      const backdrop = document.getElementById('drawerBackdrop');
+      backdrop.classList.toggle('open', open);
+    }
+
+    function closeDrawer(e) {
+      if (e.target.id === 'drawerBackdrop') toggleDrawer(false);
+    }
+
+    function drawerNavigate(screenId) {
+      toggleDrawer(false);
+      navStack = [screenId];
+      history.pushState({ screenId }, '', '#' + screenId);
+      renderActiveScreen(screenId);
+    }
+
+    /* ============================================================
+       4. RENDER FUNCTIONS FOR ALL 3 CORE TASKS
+       ============================================================ */
+    function renderHome() {
+      const pending = appData.assignments.filter(a => a.status === 'pending').slice(0, 2);
+      const homeAssignEl = document.getElementById('homeAssignmentsList');
+
+      if (currentGlobalState === 'empty' || pending.length === 0) {
+        homeAssignEl.innerHTML = `<div class="card"><p style="text-align:center;">🎉 Zero pending assignments!</p></div>`;
+      } else {
+        homeAssignEl.innerHTML = pending.map(a => `
+          <div class="card clickable" onclick="openAssignment('${a.id}')">
+            <div class="row-between">
+              <strong style="font-size:13px;">${a.title}</strong>
+              <span class="badge ${a.badgeClass}">${a.due}</span>
+            </div>
+            <p style="font-size:12px; margin-top:4px;">${a.course}</p>
+          </div>
+        `).join('');
+      }
+
+      const homeClassesEl = document.getElementById('homeClassesList');
+      if (currentGlobalState === 'empty') {
+        homeClassesEl.innerHTML = `<div class="card"><p style="text-align:center;">No classes scheduled today.</p></div>`;
+      } else {
+        const nextClass = appData.classes[1];
+        homeClassesEl.innerHTML = `
+          <div class="card clickable" onclick="navigateTo('timetable')">
+            <div class="row-between">
+              <strong style="font-size:13px;">${nextClass.name}</strong>
+              <span class="badge badge-green">Next</span>
+            </div>
+            <p style="font-size:12px; margin-top:4px;">${nextClass.time} • ${nextClass.room}</p>
+          </div>
+        `;
+      }
+    }
+
+    // TASK 1: TIMETABLE
+    function toggleTimetableMode() {
+      appData.timetableMode = appData.timetableMode === 'daily' ? 'weekly' : 'daily';
+      saveData();
+      renderTimetable();
+    }
+
+    function renderTimetable() {
+      const container = document.getElementById('timetableContent');
+      const label = document.getElementById('timetableModeLabel');
+      const dateLabel = document.getElementById('timetableDateLabel');
+
+      if (currentGlobalState === 'empty') {
+        container.innerHTML = `
+          <div class="state-box">
+            <div class="icon-circle" style="background:#dbeafe; color:#1e56b3;">📅</div>
+            <h2>No Classes Scheduled Today</h2>
+            <p>Enjoy your day off! Check the weekly view for upcoming lectures.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (appData.timetableMode === 'daily') {
+        label.textContent = 'Switch to Weekly';
+        dateLabel.textContent = 'Monday, Dec 7 • Daily Class View';
+        container.innerHTML = appData.classes.map(c => `
+          <div class="card">
+            <div class="row-between">
+              <strong style="font-size:14px;">${c.name}</strong>
+              <span class="badge ${c.status === 'Attended' ? 'badge-green' : 'badge-blue'}">${c.status}</span>
+            </div>
+            <p style="font-size:12px; margin-top:4px;">${c.time} • ${c.room}</p>
+          </div>
+        `).join('');
+      } else {
+        label.textContent = 'Switch to Daily';
+        dateLabel.textContent = 'Week 14 • Full Weekly Schedule';
+        container.innerHTML = ['Mon', 'Tue', 'Wed', 'Thu'].map(day => {
+          const dayClasses = appData.classes.filter(c => c.day === day);
+          return `
+            <div class="card">
+              <div class="row-between" style="margin-bottom:6px;">
+                <strong style="color:var(--primary); font-size:13px;">${day}day</strong>
+                <span class="badge badge-gray">${dayClasses.length} Class(es)</span>
+              </div>
+              ${dayClasses.map(c => `<p style="font-size:12px; color:var(--text-main);">• <strong>${c.code}</strong> ${c.name} (${c.time})</p>`).join('')}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // TASK 2: ASSIGNMENTS & UPLOAD
+    function switchAssignmentTab(tab) {
+      assignmentTab = tab;
+      document.getElementById('tab-pending').classList.toggle('active', tab === 'pending');
+      document.getElementById('tab-completed').classList.toggle('active', tab === 'completed');
+      renderAssignments();
+    }
+
+    function renderAssignments() {
+      const container = document.getElementById('assignmentsListContainer');
+      const list = currentGlobalState === 'empty'
+        ? []
+        : appData.assignments.filter(a => a.status === assignmentTab);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="state-box">
+            <div class="icon-circle" style="background:#dcfce7; color:#15803d;">🎉</div>
+            <h2>${assignmentTab === 'pending' ? 'All Caught Up!' : 'No Completed Work Yet'}</h2>
+            <p>${assignmentTab === 'pending' ? 'You have zero pending assignments right now.' : 'Submit an assignment to see it listed here.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(a => `
+        <div class="card clickable" onclick="openAssignment('${a.id}')">
+          <div class="row-between">
+            <strong style="font-size:14px;">${a.title}</strong>
+            <span class="badge ${a.status === 'completed' ? 'badge-green' : a.badgeClass}">
+              ${a.status === 'completed' ? 'Done ✓' : a.due}
+            </span>
+          </div>
+          <p style="font-size:12px; margin-top:4px;">${a.course}</p>
+        </div>
+      `).join('');
+    }
+
+    function openAssignment(id) {
+      selectedAssignmentId = id;
+      navigateTo('assignment-detail');
+    }
+
+    function renderAssignmentDetail() {
+      const item = appData.assignments.find(a => a.id === selectedAssignmentId);
+      if (!item) return;
+
+      document.getElementById('detailTitle').textContent = item.title;
+      document.getElementById('detailCourse').textContent = item.course;
+      document.getElementById('detailNumber').textContent = item.number;
+      document.getElementById('detailWeight').textContent = item.weightage;
+      document.getElementById('detailMarks').textContent = item.marks;
+      document.getElementById('detailInstructions').textContent = item.instructions;
+
+      const actionsEl = document.getElementById('detailActionButtons');
+      if (item.status === 'completed') {
+        actionsEl.innerHTML = `
+          <div class="card" style="width:100%; background:#f0fdf4; border-color:#86efac; text-align:center;">
+            <strong style="color:#15803d; font-size:13px;">✓ Completed (${item.submittedFile || 'Marked Done'})</strong>
+          </div>
+        `;
+      } else {
+        actionsEl.innerHTML = `
+          <button class="btn btn-dark" onclick="openConfirmModal('mark-done')">Mark Done</button>
+          <button class="btn btn-primary" onclick="navigateTo('upload')">Upload</button>
+        `;
+      }
+    }
+
+    function renderUploadScreen() {
+      const item = appData.assignments.find(a => a.id === selectedAssignmentId);
+      document.getElementById('uploadScreenTitle').textContent = item ? item.title : 'Upload Submission';
+      document.getElementById('uploadScreenSubtitle').textContent = item ? item.course : '';
+      pendingUploadFile = null;
+      document.getElementById('selectedFileCard').style.display = 'none';
+      const btn = document.getElementById('submitUploadBtn');
+      btn.className = 'btn btn-disabled';
+      btn.textContent = 'Select a File Above to Submit';
+    }
+
+    function selectUploadFile(filename) {
+      pendingUploadFile = filename;
+      document.getElementById('selectedFileCard').style.display = 'block';
+      document.getElementById('selectedFileName').textContent = filename;
+      const btn = document.getElementById('submitUploadBtn');
+      btn.className = 'btn btn-primary';
+      btn.textContent = 'Submit Assignment';
+    }
+
+    function triggerUploadSubmit() {
+      if (!pendingUploadFile) return;
+      openConfirmModal('upload');
+    }
+
+    // TASK 3: COURSES & COURSE DETAILS
+    function switchCoursesTab(tab) {
+      coursesTab = tab;
+      document.getElementById('tab-my-courses').classList.toggle('active', tab === 'enrolled');
+      document.getElementById('tab-avail-courses').classList.toggle('active', tab === 'available');
+      renderCourses();
+    }
+
+    function renderCourses() {
+      const container = document.getElementById('coursesListContainer');
+      const list = currentGlobalState === 'empty'
+        ? []
+        : appData.courses.filter(c => c.type === coursesTab);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="state-box">
+            <div class="icon-circle" style="background:#dbeafe; color:#1e56b3;">📚</div>
+            <h2>No Courses Found</h2>
+            <p>No courses are currently listed under this tab.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(c => `
+        <div class="card clickable" onclick="openCourseDetail('${c.id}')">
+          <div class="row-between">
+            <strong style="font-size:14px;">${c.name}</strong>
+            <span class="badge ${c.type === 'enrolled' ? 'badge-blue' : 'badge-amber'}">${c.code}</span>
+          </div>
+          <p style="font-size:12px; margin-top:4px;">${c.instructor}</p>
+        </div>
+      `).join('');
+    }
+
+    function openCourseDetail(id) {
+      selectedCourseId = id;
+      navigateTo('course-detail');
+    }
+
+    function handleCourseDropdownChange(courseId) {
+      selectedCourseId = courseId;
+      renderCourseDetail();
+    }
+
+    function renderCourseDetail() {
+      const dropdown = document.getElementById('courseDropdown');
+      dropdown.innerHTML = appData.courses.map(c =>
+        `<option value="${c.id}" ${c.id === selectedCourseId ? 'selected' : ''}>${c.code}: ${c.name}</option>`
+      ).join('');
+
+      const course = appData.courses.find(c => c.id === selectedCourseId) || appData.courses[0];
+      document.getElementById('courseInstructor').textContent = 'Instructor: ' + course.instructor;
+      document.getElementById('courseAttendance').textContent = course.attendance;
+
+      const matEl = document.getElementById('courseMaterialsList');
+      matEl.innerHTML = course.materials.map(m => `
+        <div class="card clickable" onclick="showToast('Downloading ${m.title}...')">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:13px;">${m.title}</strong>
+              <p style="font-size:11px; margin-top:2px;">${m.meta}</p>
+            </div>
+            <span style="color:var(--primary); font-weight:700; font-size:14px;">↓</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ============================================================
+       5. CONFIRMATION DIALOGS & FEEDBACK TOASTS
+       ============================================================ */
+    function openConfirmModal(actionType) {
+      const modal = document.getElementById('confirmModal');
+      const title = document.getElementById('modalTitle');
+      const body = document.getElementById('modalBody');
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+
+      if (actionType === 'mark-done') {
+        title.textContent = 'Mark Assignment as Done?';
+        body.textContent = 'This will move the assignment to your Completed tab.';
+        confirmBtn.onclick = () => completeAssignment('Marked Done');
+      } else if (actionType === 'upload') {
+        title.textContent = 'Submit Final Assignment?';
+        body.textContent = `You are about to submit "${pendingUploadFile}". Once submitted, it will be marked as completed.`;
+        confirmBtn.onclick = () => completeAssignment(pendingUploadFile);
+      }
+
+      modal.classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    function completeAssignment(fileLabel) {
+      closeConfirmModal();
+      const item = appData.assignments.find(a => a.id === selectedAssignmentId);
+      if (item) {
+        item.status = 'completed';
+        item.submittedFile = fileLabel;
+        saveData();
+      }
+      showToast('✓ Assignment submitted & saved!');
+      navStack = ['home', 'assignments'];
+      renderActiveScreen('assignments');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function hideToast() {
+      document.getElementById('toast').classList.remove('show');
+    }
+
+    /* ============================================================
+       6. APP-WIDE & SCREEN STATES CONTROLLER (SECTION 5)
+       ============================================================ */
+    function setGlobalState(state, btnEl) {
+      currentGlobalState = state;
+
+      // Update toolbar button highlight
+      if (btnEl) {
+        document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+
+      // Reset overlays
+      document.getElementById('offlineBanner').classList.remove('visible');
+      document.getElementById('sessionModal').classList.remove('open');
+      document.getElementById('topbarCenterBadge').style.display = 'none';
+      document.getElementById('appTopbar').style.display = 'flex';
+
+      const currentScreen = navStack[navStack.length - 1] || 'home';
+
+      if (state === 'first-use') {
+        document.getElementById('appTopbar').style.display = 'none';
+        renderActiveScreen('first-use');
+      } else if (state === 'loading') {
+        document.getElementById('topbarCenterBadge').style.display = 'inline-block';
+        renderActiveScreen('loading');
+      } else if (state === 'offline') {
+        document.getElementById('offlineBanner').classList.add('visible');
+        renderActiveScreen(currentScreen);
+      } else if (state === 'server-error') {
+        renderActiveScreen('server-error');
+      } else if (state === 'permission-denied') {
+        renderActiveScreen('permission-denied');
+      } else if (state === 'session-expired') {
+        renderActiveScreen(currentScreen);
+        document.getElementById('sessionModal').classList.add('open');
+      } else {
+        // Normal or Empty state
+        if (currentScreen === 'first-use' || currentScreen === 'loading' || currentScreen === 'server-error' || currentScreen === 'permission-denied') {
+          navStack = ['home'];
+          renderActiveScreen('home');
+        } else {
+          renderActiveScreen(currentScreen);
+        }
+      }
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem('campusConnectData');
+      appData = structuredClone(DEFAULT_DATA);
+      saveData();
+      navStack = ['home'];
+      setGlobalState('normal', document.querySelector('.demo-btn'));
+      showToast('Demo data reset to initial state');
+    }
+
+    // Initialize App on Load
+    renderActiveScreen('home');
+  </script>
+</body>
+</html>
